@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Gestão de Projeto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{
+  --accent:#0f766e;
+  --accent2:#0d9488;
+  --accent-soft:#f0fdfa;
+  --accent-glow:rgba(15,118,110,.12);
+  --bg:#f4f6f8;
+  --panel:#ffffff;
+  --border:#e8ecf0;
+  --border2:#d1d9e0;
+  --text:#111827;
+  --muted:#6b7280;
+  --muted2:#9ca3af;
+  --nav:#0f1c2e;
+  --nav2:#162032;
+  --radius:10px;
+  --shadow:0 1px 3px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.04);
+  --shadow-md:0 4px 24px rgba(0,0,0,.09),0 1px 4px rgba(0,0,0,.05);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+/* NAV */
+.nav{background:var(--nav);color:#fff;display:flex;align-items:stretch;gap:0;padding:0 20px;height:52px;position:sticky;top:0;z-index:40;box-shadow:0 1px 0 rgba(255,255,255,.06)}
+.nav-brand{display:flex;align-items:center;gap:10px;padding-right:24px;border-right:1px solid rgba(255,255,255,.08);margin-right:4px}
+.nav-logo{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;letter-spacing:-.5px}
+.nav-title{font-size:13px;font-weight:600;opacity:.9;white-space:nowrap}
+.nav-tab{display:flex;align-items:center;gap:6px;padding:0 14px;font-size:12.5px;cursor:pointer;color:rgba(255,255,255,.55);border-bottom:2px solid transparent;height:100%;transition:.15s;font-weight:500;white-space:nowrap}
+.nav-tab svg{opacity:.7;flex-shrink:0}
+.nav-tab:hover{color:rgba(255,255,255,.85)}
+.nav-tab.active{color:#fff;border-bottom-color:var(--accent2);background:rgba(255,255,255,.04)}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+
+/* TOOLBAR */
+.toolbar{background:var(--panel);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:7px;font-size:12.5px;cursor:pointer;transition:.15s;border:1px solid transparent;font-weight:500;font-family:inherit}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent2);box-shadow:0 0 0 3px var(--accent-glow)}
+.btn-outline{background:#fff;border-color:var(--border2);color:var(--text)}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.btn-ghost{background:transparent;color:var(--muted)}
+.btn-ghost:hover{background:#f3f4f6;color:var(--text)}
+.btn-danger:hover{background:#fef2f2;color:#dc2626;border-color:#fecaca}
+.autosave{font-size:11.5px;color:var(--muted2);display:flex;align-items:center;gap:4px;margin-left:auto}
+
+/* MAIN */
+.main{padding:20px;max-width:1560px;margin:0 auto}
+
+/* PANEL */
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+.panel-header{padding:16px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.panel-body{padding:18px}
+
+/* GRID TABLE */
+.xls-wrap{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);overflow:auto;box-shadow:var(--shadow)}
+table.xls{border-collapse:collapse;width:100%;font-size:12.5px}
+table.xls thead th{background:#f9fafb;color:var(--muted);font-weight:600;font-size:11px;text-align:left;padding:9px 10px;position:sticky;top:0;z-index:2;border-bottom:1px solid var(--border);white-space:nowrap;text-transform:uppercase;letter-spacing:.4px}
+table.xls thead th:first-child{text-align:center}
+table.xls tbody th{background:#fafafa;color:var(--muted2);font-weight:500;font-size:11px;text-align:center;width:32px;padding:0 6px;border-right:1px solid var(--border)}
+table.xls td{border-bottom:1px solid #f0f2f4;padding:0;height:34px;background:#fff}
+table.xls tbody tr:hover td{background:#fafcff}
+table.xls td:hover{outline:2px solid var(--accent2);outline-offset:-2px;z-index:1;position:relative}
+.cell-input{width:100%;height:34px;border:none;outline:none;padding:0 10px;font:inherit;font-size:12.5px;background:transparent;color:var(--text)}
+.cell-input:focus{background:#f0fdfa;outline:2px solid var(--accent2);outline-offset:-2px;z-index:3;position:relative}
+.cell-select{appearance:none;width:100%;height:34px;border:none;padding:0 24px 0 10px;font:inherit;font-size:12px;background:transparent;cursor:pointer;font-weight:600}
+.cell-select:focus{outline:2px solid var(--accent2);outline-offset:-2px}
+td.has-select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%239ca3af'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:calc(100% - 8px) center}
+
+/* Category colors - new set */
+.c-Planejamento{background:#ede9fe!important;color:#6d28d9}
+.c-PreparaçãodeDados{background:#e0f2fe!important;color:#0369a1}
+.c-Apps{background:#dcfce7!important;color:#15803d}
+.c-Geoprocessamento{background:#fef3c7!important;color:#b45309}
+.c-Relatório{background:#fce7f3!important;color:#be185d}
+
+/* status */
+.s-AFazer{background:#f3f4f6!important;color:#374151}
+.s-EmAndamento{background:#dbeafe!important;color:#1d4ed8}
+.s-EmRevisão{background:#ede9fe!important;color:#6d28d9}
+.s-Concluído{background:#d1fae5!important;color:#065f46}
+.s-Bloqueado{background:#fee2e2!important;color:#991b1b}
+
+/* priority */
+.p-Crítica{background:#ef4444!important;color:#fff}
+.p-Alta{background:#f97316!important;color:#fff}
+.p-Média{background:#f59e0b!important;color:#fff}
+.p-Baixa{background:#22c55e!important;color:#fff}
+
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.kpi{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;position:relative;overflow:hidden;box-shadow:var(--shadow)}
+.kpi::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:var(--accent)}
+.kpi .lbl{font-size:10.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.kpi .val{font-size:32px;font-weight:700;color:var(--text);line-height:1.1;margin-top:6px;font-family:'DM Mono',monospace}
+.kpi .sub{font-size:11px;color:var(--muted2);margin-top:2px}
+.progress-bar{height:4px;background:#e5e7eb;border-radius:2px;overflow:hidden;margin-top:8px}
+.progress-bar>span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:.5s;border-radius:2px}
+
+/* KANBAN */
+.kanban-board{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.kanban-col{background:#f9fafb;border:1px solid var(--border);border-radius:var(--radius);min-height:500px;display:flex;flex-direction:column}
+.kanban-col.drag-over{background:var(--accent-soft);border-color:var(--accent2)}
+.col-header{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;border-top:3px solid var(--c,#d1d5db);border-radius:var(--radius) var(--radius) 0 0;background:#fff}
+.col-header-title{font-weight:600;font-size:12.5px;color:var(--text)}
+.col-count{font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--c,#d1d5db);color:#fff}
+.col-body{padding:10px;flex:1;overflow-y:auto;max-height:580px;display:flex;flex-direction:column;gap:8px}
+.k-card{background:#fff;border:1px solid var(--border);border-left:3px solid var(--cc,#94a3b8);border-radius:8px;padding:12px;cursor:grab;transition:.15s}
+.k-card:hover{box-shadow:var(--shadow-md);transform:translateY(-2px);border-color:#cbd5e1}
+.k-card.dragging{opacity:.3;transform:scale(.97)}
+.k-card-title{font-weight:600;font-size:12.5px;color:var(--text);line-height:1.3;margin-bottom:8px}
+.k-card-meta{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.k-card-prog{margin-top:8px}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:10.5px;font-weight:600;line-height:1.5}
+.badge-row{display:flex;gap:5px;margin-bottom:8px;flex-wrap:wrap}
+.pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:500;background:#f3f4f6;color:var(--muted)}
+
+/* AVATAR */
+.avatar{width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:13px;flex-shrink:0}
+
+/* TEAM CARDS */
+.team-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px;cursor:pointer;transition:.15s;box-shadow:var(--shadow)}
+.team-card:hover{box-shadow:var(--shadow-md);border-color:var(--accent2);transform:translateY(-1px)}
+
+/* MEETING CARD */
+.meeting-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;cursor:pointer;transition:.15s;box-shadow:var(--shadow)}
+.meeting-card:hover{box-shadow:var(--shadow-md);border-color:var(--accent2)}
+.meeting-date{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:6px;font-size:11.5px;font-weight:600;background:var(--accent-soft);color:var(--accent)}
+
+/* MODAL */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:100}
+.modal-bg.show{display:flex}
+.modal{background:#fff;border-radius:14px;width:min(580px,94vw);padding:28px;box-shadow:0 25px 80px rgba(0,0,0,.2);max-height:92vh;overflow-y:auto}
+.modal-title{font-size:17px;font-weight:700;color:var(--text);margin-bottom:20px}
+.modal label{font-size:11px;color:var(--muted);font-weight:600;display:block;margin-bottom:4px;margin-top:14px;text-transform:uppercase;letter-spacing:.4px}
+.modal label:first-of-type{margin-top:0}
+.modal input,.modal select,.modal textarea{width:100%;padding:9px 11px;border:1px solid var(--border2);border-radius:8px;font-size:13px;font-family:inherit;background:#fff;color:var(--text);transition:.15s}
+.modal input:focus,.modal select:focus,.modal textarea:focus{outline:none;border-color:var(--accent2);box-shadow:0 0 0 3px var(--accent-glow)}
+.modal-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:22px;padding-top:18px;border-top:1px solid var(--border)}
+
+/* CAPA */
+.capa{background:linear-gradient(135deg,var(--nav) 0%,#1a3a5c 100%);color:#fff;border-radius:14px;padding:56px 48px;text-align:center;position:relative;overflow:hidden}
+.capa::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 30% 50%,rgba(13,148,136,.25) 0%,transparent 60%),radial-gradient(ellipse at 70% 20%,rgba(15,118,110,.15) 0%,transparent 50%)}
+.capa-content{position:relative;z-index:1}
+
+/* CAPA KPIs */
+.capa-stat{background:rgba(255,255,255,.1);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:20px}
+.capa-stat-val{font-size:36px;font-weight:700;font-family:'DM Mono',monospace}
+.capa-stat-lbl{font-size:11px;opacity:.7;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+
+/* INLINE EDITABLE */
+[contenteditable]{border-radius:6px;outline:none;transition:.15s}
+[contenteditable]:focus{background:rgba(255,255,255,.12);padding:2px 6px}
+
+/* SHEET TABS BOTTOM */
+.sheet-tabs{background:#fff;border-top:1px solid var(--border);display:flex;align-items:center;padding:0 14px;height:36px;gap:2px;overflow-x:auto;position:sticky;bottom:0}
+.sheet-tab{padding:5px 14px;font-size:11.5px;cursor:pointer;border-radius:5px 5px 0 0;color:var(--muted);white-space:nowrap;border:1px solid transparent;border-bottom:none;font-weight:500;transition:.1s}
+.sheet-tab.active{background:var(--bg);border-color:var(--border);color:var(--accent);font-weight:700}
+
+/* VIEW */
+.view{display:none}
+.view.active{display:block}
+
+/* DIR TABLE */
+.dir-wrap{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);overflow:auto;box-shadow:var(--shadow)}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .kanban-board{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:600px){
+  .kpi-grid{grid-template-columns:1fr 1fr}
+  .kanban-board{grid-template-columns:1fr}
+  .main{padding:12px}
+}
+
+/* CHART PANEL */
+.chart-panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.chart-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:14px}
+
+/* SECTION HEADING */
+.section-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.section-title{font-size:18px;font-weight:700;color:var(--text)}
+.section-sub{font-size:13px;color:var(--muted);margin-top:2px}
+
+/* KANBAN FILTER BAR */
+.filter-bar{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:14px;box-shadow:var(--shadow)}
+.filter-bar input,.filter-bar select{padding:6px 10px;border:1px solid var(--border2);border-radius:7px;font-size:12.5px;font-family:inherit;background:#fff;color:var(--text)}
+.filter-bar input:focus,.filter-bar select:focus{outline:none;border-color:var(--accent2)}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<div class="nav">
+  <div class="nav-brand">
+    <div class="nav-logo">GP</div>
+    <span class="nav-title">Gestão de Projeto</span>
+  </div>
+  <div class="nav-tab active" data-view="capa">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="14" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4 8h8M4 11h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Capa
+  </div>
+  <div class="nav-tab" data-view="dashboard">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M1 9h4v5H1zM6 5h4v9H6zM11 1h4v13h-4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Dashboard
+  </div>
+  <div class="nav-tab" data-view="tarefas">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="14" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4 5h8M4 8h8M4 11h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Tarefas
+  </div>
+  <div class="nav-tab" data-view="kanban">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="4" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="6" y="1" width="4" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="11" y="1" width="4" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Kanban
+  </div>
+  <div class="nav-tab" data-view="equipe">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="5" r="3"/><path d="M1 14c0-3 2.5-5 5-5s5 2 5 5"/><circle cx="12" cy="5" r="2"/><path d="M12 9c1.5 0 3 1 3 3.5" stroke-linecap="round"/></svg>Equipe
+  </div>
+  <div class="nav-tab" data-view="reuniao">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="3" width="14" height="11" rx="2"/><path d="M5 1v4M11 1v4M1 7h14"/></svg>Reuniões
+  </div>
+  <div class="nav-tab" data-view="diretorio">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 3a1 1 0 011-1h4l2 2h6a1 1 0 011 1v8a1 1 0 01-1 1H2a1 1 0 01-1-1V3z"/></svg>Diretório
+  </div>
+  <div class="nav-right">
+    <div class="autosave" id="autosave">
+      <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 5l-6 6-3-3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Salvo
+    </div>
+  </div>
+</div>
+
+<!-- TOOLBAR -->
+<div class="toolbar">
+  <button class="btn btn-primary" onclick="quickAdd()">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v12M2 8h12" stroke-linecap="round"/></svg>
+    Novo
+  </button>
+  <button class="btn btn-outline" onclick="exportCSV()">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 2v9M5 8l3 3 3-3" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 12v2h12v-2" stroke-linecap="round"/></svg>
+    CSV
+  </button>
+  <button class="btn btn-outline" onclick="exportJSON()">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 2H4a1 1 0 00-1 1v10a1 1 0 001 1h8a1 1 0 001-1V5L10 2z" stroke-linejoin="round"/><path d="M10 2v3h3"/></svg>
+    JSON
+  </button>
+  <label class="btn btn-outline" style="cursor:pointer">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 10V2M5 5l3-3 3 3" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 12v2h12v-2" stroke-linecap="round"/></svg>
+    Importar<input type="file" accept=".json" class="hidden" onchange="importJSON(event)"/>
+  </label>
+  <button class="btn btn-ghost btn-danger" onclick="resetData()">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 8a6 6 0 106-6H6" stroke-linecap="round"/><path d="M4 2L6 6H2L4 2z" fill="currentColor"/></svg>
+    Restaurar
+  </button>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+<!-- CAPA -->
+<section class="view active" id="v-capa">
+  <div class="capa">
+    <div class="capa-content">
+      <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:2px;opacity:.6;margin-bottom:10px">Projeto</div>
+      <h1 contenteditable="true" data-meta="nome" style="font-size:42px;font-weight:700;outline:none;display:inline-block;line-height:1.1">Nome do Projeto</h1>
+      <p contenteditable="true" data-meta="slogan" style="margin-top:10px;font-size:16px;opacity:.75;outline:none;max-width:480px;margin-left:auto;margin-right:auto">Slogan ou frase de impacto do projeto</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:28px;max-width:400px;margin-left:auto;margin-right:auto;text-align:left">
+        <div>
+          <div style="font-size:10px;opacity:.5;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">Cliente / Área</div>
+          <div contenteditable="true" data-meta="cliente" style="background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:8px 12px;font-size:13.5px;outline:none">—</div>
+        </div>
+        <div>
+          <div style="font-size:10px;opacity:.5;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">Gerente</div>
+          <div contenteditable="true" data-meta="gerente" style="background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:8px 12px;font-size:13.5px;outline:none">—</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:28px;max-width:480px;margin-left:auto;margin-right:auto">
+        <div class="capa-stat"><div class="capa-stat-val" id="cTotal">0</div><div class="capa-stat-lbl">Tarefas</div></div>
+        <div class="capa-stat"><div class="capa-stat-val" id="cDone">0</div><div class="capa-stat-lbl">Concluídas</div></div>
+        <div class="capa-stat"><div class="capa-stat-val" id="cProg">0%</div><div class="capa-stat-lbl">Progresso</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DASHBOARD -->
+<section class="view" id="v-dashboard">
+  <div class="kpi-grid">
+    <div class="kpi"><div class="lbl">Total de Tarefas</div><div class="val" id="kTotal">0</div></div>
+    <div class="kpi"><div class="lbl">Concluídas</div><div class="val" id="kDone">0</div></div>
+    <div class="kpi"><div class="lbl">Horas Est / Real</div><div class="val" id="kHoras">0/0</div></div>
+    <div class="kpi"><div class="lbl">Progresso Geral</div><div class="val" id="kProg">0%</div><div class="progress-bar"><span id="kProgBar" style="width:0"></span></div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
+    <div class="chart-panel"><div class="chart-title">Status das Tarefas</div><canvas id="chartStatus" height="160"></canvas></div>
+    <div class="chart-panel"><div class="chart-title">Horas por Responsável</div><canvas id="chartHoras" height="160"></canvas></div>
+  </div>
+  <div class="chart-panel"><div class="chart-title">Avanço por Responsável</div><div id="respList" style="display:flex;flex-direction:column;gap:12px"></div></div>
+</section>
+
+<!-- TAREFAS -->
+<section class="view" id="v-tarefas">
+  <div class="xls-wrap" style="max-height:calc(100vh - 220px)">
+    <table class="xls" id="taskGrid">
+      <thead><tr>
+        <th style="width:32px"></th>
+        <th style="width:48px">ID</th>
+        <th style="min-width:200px">Tarefa</th>
+        <th style="width:155px">Categoria</th>
+        <th style="width:150px">Responsável</th>
+        <th style="width:140px">Status</th>
+        <th style="width:110px">Prioridade</th>
+        <th style="width:126px">Início</th>
+        <th style="width:126px">Prazo</th>
+        <th style="width:76px">Hs Est.</th>
+        <th style="width:76px">Hs Real.</th>
+        <th style="width:86px">% Concl.</th>
+        <th style="min-width:160px">Observações</th>
+        <th style="width:36px"></th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- KANBAN -->
+<section class="view" id="v-kanban">
+  <div class="filter-bar">
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#9ca3af" stroke-width="2"><circle cx="7" cy="7" r="5"/><path d="M11 11l3 3" stroke-linecap="round"/></svg>
+    <input id="searchK" placeholder="Buscar tarefa..." style="flex:1;min-width:160px"/>
+    <select id="filterCat" style="min-width:160px"><option value="">Todas categorias</option></select>
+    <select id="filterResp" style="min-width:160px"><option value="">Todos responsáveis</option></select>
+    <span style="font-size:11.5px;color:var(--muted2);margin-left:4px">Arraste • Duplo-clique edita</span>
+  </div>
+  <div id="kanban" class="kanban-board"></div>
+</section>
+
+<!-- EQUIPE -->
+<section class="view" id="v-equipe">
+  <div class="section-heading">
+    <div>
+      <div class="section-title">Equipe</div>
+      <div class="section-sub">Membros do projeto e suas funções</div>
+    </div>
+    <button class="btn btn-primary" onclick="addMember()">+ Adicionar Membro</button>
+  </div>
+  <div id="teamGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px"></div>
+</section>
+
+<!-- REUNIÕES -->
+<section class="view" id="v-reuniao">
+  <div class="section-heading">
+    <div>
+      <div class="section-title">Reuniões</div>
+      <div class="section-sub">Ata, participantes e decisões</div>
+    </div>
+    <button class="btn btn-primary" onclick="addMeeting()">+ Nova Reunião</button>
+  </div>
+  <div id="meetingList" style="display:flex;flex-direction:column;gap:10px"></div>
+</section>
+
+<!-- DIRETÓRIO -->
+<section class="view" id="v-diretorio">
+  <div class="section-heading">
+    <div>
+      <div class="section-title">Diretório</div>
+      <div class="section-sub">Contatos, links e documentos</div>
+    </div>
+    <button class="btn btn-primary" onclick="addEntry()">+ Novo Item</button>
+  </div>
+  <div class="dir-wrap">
+    <table class="xls" id="dirGrid">
+      <thead><tr>
+        <th style="width:32px"></th>
+        <th style="min-width:160px">Nome</th>
+        <th style="width:140px">Tipo</th>
+        <th style="min-width:200px">Contato / Link</th>
+        <th style="min-width:200px">Descrição</th>
+        <th style="width:36px"></th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+
+</div><!-- /main -->
+
+<!-- SHEET TABS -->
+<div class="sheet-tabs">
+  <div class="sheet-tab active" data-view="capa">📋 Capa</div>
+  <div class="sheet-tab" data-view="dashboard">📊 Dashboard</div>
+  <div class="sheet-tab" data-view="tarefas">📝 Tarefas</div>
+  <div class="sheet-tab" data-view="kanban">🗂 Kanban</div>
+  <div class="sheet-tab" data-view="equipe">👥 Equipe</div>
+  <div class="sheet-tab" data-view="reuniao">📅 Reuniões</div>
+  <div class="sheet-tab" data-view="diretorio">📁 Diretório</div>
+</div>
+
+<!-- MODAL TAREFA -->
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <div class="modal-title">Editar Tarefa</div>
+    <label>Tarefa</label><input id="m_nome"/>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div><label>Categoria</label><select id="m_cat"></select></div>
+      <div><label>Responsável</label><select id="m_resp"></select></div>
+      <div><label>Status</label><select id="m_status"></select></div>
+      <div><label>Prioridade</label><select id="m_prio"></select></div>
+      <div><label>Início</label><input type="date" id="m_inicio"/></div>
+      <div><label>Prazo</label><input type="date" id="m_prazo"/></div>
+      <div><label>Horas Estimadas</label><input type="number" id="m_hEst" min="0"/></div>
+      <div><label>Horas Realizadas</label><input type="number" id="m_hReal" min="0"/></div>
+      <div style="grid-column:span 2"><label>% Conclusão (0–100)</label><input type="number" id="m_pct" min="0" max="100"/></div>
+    </div>
+    <label>Observações</label><textarea id="m_obs" rows="2"></textarea>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveModal()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL MEMBRO -->
+<div class="modal-bg" id="memberModal">
+  <div class="modal">
+    <div class="modal-title" id="memberTitle">Novo Membro</div>
+    <label>Nome</label><input id="mb_nome"/>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div><label>Função</label><input id="mb_funcao"/></div>
+      <div><label>Área</label><input id="mb_area"/></div>
+      <div><label>E-mail</label><input id="mb_email" type="email"/></div>
+      <div><label>Telefone</label><input id="mb_tel"/></div>
+    </div>
+    <label>Observações</label><textarea id="mb_obs" rows="2"></textarea>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('memberModal')">Cancelar</button>
+      <button class="btn btn-ghost btn-danger" id="mbDel" onclick="delMember()" style="display:none">Excluir</button>
+      <button class="btn btn-primary" onclick="saveMember()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL REUNIÃO -->
+<div class="modal-bg" id="meetingModal">
+  <div class="modal">
+    <div class="modal-title" id="meetingTitle">Nova Reunião</div>
+    <label>Título</label><input id="me_titulo"/>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div><label>Data</label><input type="date" id="me_data"/></div>
+      <div><label>Hora</label><input type="time" id="me_hora"/></div>
+    </div>
+    <label>Participantes (separados por vírgula)</label><input id="me_part"/>
+    <label>Pauta</label><textarea id="me_pauta" rows="2"></textarea>
+    <label>Decisões / Ações</label><textarea id="me_decisoes" rows="3"></textarea>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('meetingModal')">Cancelar</button>
+      <button class="btn btn-ghost btn-danger" id="meDel" onclick="delMeeting()" style="display:none">Excluir</button>
+      <button class="btn btn-primary" onclick="saveMeeting()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT={
+  meta:{nome:"Nome do Projeto",slogan:"Slogan ou frase de impacto do projeto",cliente:"—",gerente:"—"},
+  tasks:[
+    {id:1,nome:"Levantamento de requisitos",cat:"Planejamento",resp:"Ana Souza",status:"Concluído",prio:"Alta",inicio:"2026-05-01",prazo:"2026-05-05",hEst:16,hReal:14,pct:100,obs:"OK"},
+    {id:2,nome:"Coleta e validação de dados",cat:"Preparação de Dados",resp:"Carlos Lima",status:"Em Andamento",prio:"Alta",inicio:"2026-05-06",prazo:"2026-05-12",hEst:20,hReal:12,pct:60,obs:""},
+    {id:3,nome:"Desenvolvimento do app mobile",cat:"Apps",resp:"Bruno Reis",status:"A Fazer",prio:"Média",inicio:"2026-05-13",prazo:"2026-05-18",hEst:30,hReal:0,pct:0,obs:""},
+    {id:4,nome:"Análise espacial da área",cat:"Geoprocessamento",resp:"Marina Dias",status:"Em Revisão",prio:"Alta",inicio:"2026-05-13",prazo:"2026-05-16",hEst:10,hReal:9,pct:90,obs:""},
+    {id:5,nome:"Definição de cronograma",cat:"Planejamento",resp:"Ana Souza",status:"Concluído",prio:"Média",inicio:"2026-05-02",prazo:"2026-05-04",hEst:8,hReal:7,pct:100,obs:""},
+    {id:6,nome:"Elaboração de relatório final",cat:"Relatório",resp:"Marina Dias",status:"Em Andamento",prio:"Alta",inicio:"2026-05-10",prazo:"2026-05-15",hEst:14,hReal:8,pct:55,obs:""},
+    {id:7,nome:"Mapeamento de cobertura",cat:"Geoprocessamento",resp:"Carlos Lima",status:"Bloqueado",prio:"Crítica",inicio:"2026-05-10",prazo:"2026-05-14",hEst:16,hReal:4,pct:25,obs:"Aguardando acesso ao servidor"},
+    {id:8,nome:"Limpeza de base de dados",cat:"Preparação de Dados",resp:"Bruno Reis",status:"A Fazer",prio:"Média",inicio:"2026-05-20",prazo:"2026-05-25",hEst:12,hReal:0,pct:0,obs:""}
+  ],
+  team:[
+    {id:1,nome:"Ana Souza",funcao:"Product Owner",area:"Planejamento",email:"ana@empresa.com",tel:"(11) 99999-0001",obs:""},
+    {id:2,nome:"Carlos Lima",funcao:"Analista de Dados",area:"Preparação de Dados",email:"carlos@empresa.com",tel:"(11) 99999-0002",obs:""},
+    {id:3,nome:"Bruno Reis",funcao:"Desenvolvedor",area:"Apps",email:"bruno@empresa.com",tel:"(11) 99999-0003",obs:""},
+    {id:4,nome:"Marina Dias",funcao:"Especialista em Geo",area:"Geoprocessamento",email:"marina@empresa.com",tel:"(11) 99999-0004",obs:""}
+  ],
+  meetings:[
+    {id:1,titulo:"Kick-off do Projeto",data:"2026-05-01",hora:"10:00",participantes:"Ana Souza, Carlos Lima, Bruno Reis, Marina Dias",pauta:"Apresentar escopo, prazos e papéis.",decisoes:"Cronograma aprovado. Reuniões semanais às quartas."},
+    {id:2,titulo:"Review de Dados",data:"2026-05-12",hora:"14:00",participantes:"Carlos Lima, Ana Souza",pauta:"Avaliar qualidade dos dados coletados.",decisoes:"Ajustes na pipeline de dados; entrega até 20/05."}
+  ],
+  directory:[
+    {id:1,nome:"Repositório GitHub",tipo:"Link",contato:"https://github.com/empresa/projeto",desc:"Código-fonte do projeto"},
+    {id:2,nome:"Drive de Documentos",tipo:"Link",contato:"https://drive.google.com/...",desc:"Atas, contratos e materiais"},
+    {id:3,nome:"Cliente Principal",tipo:"Contato",contato:"contato@cliente.com",desc:"Responsável: Maria"}
+  ]
+};
+
+const CATS=["Planejamento","Preparação de Dados","Apps","Geoprocessamento","Relatório"];
+const STATUSES=["A Fazer","Em Andamento","Em Revisão","Concluído","Bloqueado"];
+const PRIOS=["Baixa","Média","Alta","Crítica"];
+const DIRTYPES=["Link","Contato","Documento","Outro"];
+const STORE="gpx_v4";
+const COL_AVATAR=["#0f766e","#db2777","#2563eb","#d97706","#7c3aed","#0891b2","#dc2626","#059669"];
+
+let state=load();
+
+function load(){try{const s=JSON.parse(localStorage.getItem(STORE));return s&&s.tasks?s:structuredClone(DEFAULT)}catch(e){return structuredClone(DEFAULT)}}
+function save(){localStorage.setItem(STORE,JSON.stringify(state));flash()}
+function flash(){const a=document.getElementById("autosave");a.innerHTML=`<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M13 5l-6 6-3-3" stroke-linecap="round" stroke-linejoin="round"/></svg> Salvo`;setTimeout(()=>{a.innerHTML=`<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 5l-6 6-3-3" stroke-linecap="round" stroke-linejoin="round"/></svg> Salvo`},1200)}
+const clsKey=s=>s.replace(/[\s\-]/g,"");
+const newId=arr=>arr.length?Math.max(...arr.map(x=>x.id))+1:1;
+const initials=n=>n.split(" ").filter(Boolean).map(x=>x[0]).slice(0,2).join("").toUpperCase();
+const colorFor=s=>COL_AVATAR[(s||"").split("").reduce((a,c)=>a+c.charCodeAt(0),0)%COL_AVATAR.length];
+
+// Get team names for selects
+function teamNames(){return state.team.map(m=>m.nome)}
+
+// BUILD RESP SELECT OPTIONS (team names + free option)
+function respOptions(current){
+  const names=teamNames();
+  let opts=`<option value="">— Sem responsável —</option>`;
+  names.forEach(n=>opts+=`<option${n===current?" selected":""}>${n}</option>`);
+  // If current isn't in team, add it
+  if(current&&!names.includes(current))opts+=`<option selected>${current}</option>`;
+  return opts;
+}
+
+function setView(v){
+  document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));
+  document.getElementById("v-"+v).classList.add("active");
+  document.querySelectorAll("[data-view]").forEach(t=>t.classList.toggle("active",t.dataset.view===v));
+  if(v==="dashboard")renderDashboard();
+  if(v==="kanban")renderKanban();
+  if(v==="equipe")renderTeam();
+  if(v==="reuniao")renderMeetings();
+  if(v==="diretorio")renderDir();
+}
+document.querySelectorAll("[data-view]").forEach(t=>t.addEventListener("click",()=>setView(t.dataset.view)));
+function currentView(){return[...document.querySelectorAll(".view")].find(v=>v.classList.contains("active"))?.id.slice(2)||"capa"}
+function quickAdd(){const v=currentView();if(v==="equipe")addMember();else if(v==="reuniao")addMeeting();else if(v==="diretorio")addEntry();else addTask()}
+
+// CAPA META
+document.querySelectorAll("[data-meta]").forEach(el=>{
+  el.textContent=state.meta[el.dataset.meta]||"";
+  el.addEventListener("input",()=>{state.meta[el.dataset.meta]=el.textContent;save();renderCapaKpi()})
+});
+
+// ===== TAREFAS =====
+function renderGrid(){
+  const tb=document.querySelector("#taskGrid tbody");
+  tb.innerHTML=state.tasks.map((t,i)=>{
+    const cell=(k,type="text",val=t[k])=>{
+      if(type==="select"){
+        const opts=k==="cat"?CATS:k==="status"?STATUSES:PRIOS;
+        const cls=k==="cat"?"c-"+clsKey(val):k==="status"?"s-"+clsKey(val):"p-"+clsKey(val);
+        return`<td class="has-select ${cls}"><select class="cell-select ${cls}" data-id="${t.id}" data-k="${k}">${opts.map(o=>`<option${o===val?" selected":""}>${o}</option>`).join("")}</select></td>`;
+      }
+      if(type==="resp"){
+        return`<td class="has-select"><select class="cell-select" data-id="${t.id}" data-k="resp">${respOptions(val)}</select></td>`;
+      }
+      return`<td><input class="cell-input" type="${type}" value="${val??""}" data-id="${t.id}" data-k="${k}"${type==="number"?' min="0"':''}/></td>`;
+    };
+    return`<tr>
+      <th style="color:var(--muted2);font-size:11px">${i+2}</th>
+      <td><input class="cell-input" style="text-align:center;font-family:'DM Mono',monospace" value="${t.id}" data-id="${t.id}" data-k="id" type="number"/></td>
+      ${cell("nome")}${cell("cat","select")}${cell("resp","resp",t.resp)}${cell("status","select")}${cell("prio","select")}
+      ${cell("inicio","date")}${cell("prazo","date")}${cell("hEst","number")}${cell("hReal","number")}${cell("pct","number")}${cell("obs")}
+      <td style="text-align:center"><button onclick="delTask(${t.id})" style="background:none;border:none;cursor:pointer;color:#d1d5db;font-size:14px;padding:0 8px;height:34px" title="Excluir" onmouseover="this.style.color='#ef4444'" onmouseout="this.style.color='#d1d5db'">✕</button></td>
+    </tr>`;
+  }).join("")+`<tr><th></th><td colspan="13" style="text-align:center;padding:8px"><button class="btn btn-primary" onclick="addTask()">+ Adicionar linha</button></td></tr>`;
+  tb.querySelectorAll(".cell-input,.cell-select").forEach(el=>{
+    el.addEventListener("change",()=>{
+      const t=state.tasks.find(x=>x.id==el.dataset.id);if(!t)return;
+      let v=el.value;if(el.type==="number")v=parseFloat(v)||0;
+      t[el.dataset.k]=v;if(el.dataset.k==="status"&&v==="Concluído")t.pct=100;
+      save();renderGrid();renderCapaKpi();
+    });
+  });
+}
+function addTask(){const id=newId(state.tasks);state.tasks.push({id,nome:"Nova tarefa",cat:"Planejamento",resp:"",status:"A Fazer",prio:"Média",inicio:"",prazo:"",hEst:0,hReal:0,pct:0,obs:""});save();renderGrid();renderCapaKpi();setView("tarefas")}
+function delTask(id){if(!confirm("Excluir tarefa?"))return;state.tasks=state.tasks.filter(t=>t.id!==id);save();renderGrid();renderCapaKpi()}
+
+// ===== KANBAN =====
+const stColors={"A Fazer":"#94a3b8","Em Andamento":"#3b82f6","Em Revisão":"#8b5cf6","Concluído":"#10b981","Bloqueado":"#ef4444"};
+const catColors={Planejamento:"#8b5cf6","Preparação de Dados":"#0ea5e9",Apps:"#10b981",Geoprocessamento:"#f59e0b","Relatório":"#ec4899"};
+
+function renderKanban(){
+  const q=searchK.value.toLowerCase(),fc=filterCat.value,fr=filterResp.value;
+  const k=document.getElementById("kanban");k.innerHTML="";
+  const fill=(el,arr,keep)=>{const v=el.value;el.innerHTML=`<option value="">${keep}</option>`+arr.map(x=>`<option${x===v?" selected":""}>${x}</option>`).join("")};
+  fill(filterCat,[...new Set(state.tasks.map(t=>t.cat))],"Todas categorias");
+  fill(filterResp,[...new Set(state.tasks.map(t=>t.resp).filter(Boolean))],"Todos responsáveis");
+  STATUSES.forEach(st=>{
+    const list=state.tasks.filter(t=>t.status===st&&t.nome.toLowerCase().includes(q)&&(!fc||t.cat===fc)&&(!fr||t.resp===fr));
+    k.insertAdjacentHTML("beforeend",`
+      <div class="kanban-col" data-status="${st}">
+        <div class="col-header" style="--c:${stColors[st]}">
+          <span class="col-header-title">${st}</span>
+          <span class="col-count" style="background:${stColors[st]}">${list.length}</span>
+        </div>
+        <div class="col-body">${list.map(t=>`
+          <div class="k-card" draggable="true" data-id="${t.id}" style="--cc:${catColors[t.cat]||'#94a3b8'}" ondblclick="editTask(${t.id})">
+            <div class="badge-row">
+              <span class="badge c-${clsKey(t.cat)}">${t.cat}</span>
+              <span class="badge p-${clsKey(t.prio)}">${t.prio}</span>
+            </div>
+            <div class="k-card-title">${t.nome}</div>
+            <div class="k-card-meta">
+              ${t.resp?`<span>👤 ${t.resp}</span>`:''}
+              ${t.prazo?`<span>📅 ${t.prazo}</span>`:''}
+            </div>
+            <div class="k-card-prog">
+              <div class="progress-bar"><span style="width:${t.pct}%"></span></div>
+              <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted2);margin-top:4px"><span>${t.hReal}/${t.hEst}h</span><span style="font-weight:600;color:var(--accent)">${t.pct}%</span></div>
+            </div>
+            ${t.obs?`<div style="font-size:10.5px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;padding:5px 8px;border-radius:5px;margin-top:6px">⚠ ${t.obs}</div>`:""}
+          </div>`).join("")}
+        </div>
+      </div>`);
+  });
+  document.querySelectorAll(".k-card").forEach(c=>{
+    c.addEventListener("dragstart",e=>{c.classList.add("dragging");e.dataTransfer.setData("text/plain",c.dataset.id)});
+    c.addEventListener("dragend",()=>c.classList.remove("dragging"));
+  });
+  document.querySelectorAll(".kanban-col").forEach(col=>{
+    col.addEventListener("dragover",e=>{e.preventDefault();col.classList.add("drag-over")});
+    col.addEventListener("dragleave",()=>col.classList.remove("drag-over"));
+    col.addEventListener("drop",e=>{e.preventDefault();col.classList.remove("drag-over");
+      const id=+e.dataTransfer.getData("text/plain");const t=state.tasks.find(x=>x.id===id);
+      if(t){t.status=col.dataset.status;if(t.status==="Concluído")t.pct=100;save();renderKanban();renderGrid();renderCapaKpi()}
+    });
+  });
+}
+[searchK,filterCat,filterResp].forEach(e=>e.addEventListener("input",renderKanban));
+
+// Modal tarefa
+let editingId=null;
+function editTask(id){
+  editingId=id;const t=state.tasks.find(x=>x.id===id);if(!t)return;
+  const fill=(el,arr,val)=>el.innerHTML=arr.map(o=>`<option${o===val?" selected":""}>${o}</option>`).join("");
+  fill(m_cat,CATS,t.cat);fill(m_status,STATUSES,t.status);fill(m_prio,PRIOS,t.prio);
+  m_resp.innerHTML=respOptions(t.resp);
+  m_nome.value=t.nome;m_inicio.value=t.inicio;m_prazo.value=t.prazo;
+  m_hEst.value=t.hEst;m_hReal.value=t.hReal;m_pct.value=t.pct;m_obs.value=t.obs;
+  document.getElementById("modal").classList.add("show");
+}
+function saveModal(){
+  const t=state.tasks.find(x=>x.id===editingId);if(!t)return;
+  Object.assign(t,{nome:m_nome.value,cat:m_cat.value,resp:m_resp.value,status:m_status.value,prio:m_prio.value,inicio:m_inicio.value,prazo:m_prazo.value,hEst:+m_hEst.value,hReal:+m_hReal.value,pct:+m_pct.value,obs:m_obs.value});
+  if(t.status==="Concluído")t.pct=100;
+  closeModal("modal");save();renderGrid();renderKanban();renderCapaKpi();
+}
+function closeModal(id){document.getElementById(id).classList.remove("show")}
+document.querySelectorAll(".modal-bg").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)m.classList.remove("show")}));
+
+// ===== EQUIPE =====
+let editingMember=null;
+function renderTeam(){
+  const g=document.getElementById("teamGrid");
+  g.innerHTML=state.team.map(m=>{
+    const taskCount=state.tasks.filter(t=>t.resp===m.nome).length;
+    const tasks=state.tasks.filter(t=>t.resp===m.nome);
+    const done=tasks.filter(t=>t.status==="Concluído").length;
+    const pct=tasks.length?Math.round(done/tasks.length*100):0;
+    return`<div class="team-card" onclick="editMember(${m.id})">
+      <div style="display:flex;align-items:flex-start;gap:12px">
+        <div class="avatar" style="background:${colorFor(m.nome)}">${initials(m.nome)}</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:700;font-size:14px;color:var(--text)">${m.nome}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px">${m.funcao||"—"}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px">
+            ${m.area?`<span class="pill">${m.area}</span>`:""}
+            <span class="pill" style="background:var(--accent-soft);color:var(--accent)">${taskCount} tarefa(s)</span>
+          </div>
+        </div>
+      </div>
+      ${tasks.length?`<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:5px"><span>Progresso</span><span style="font-weight:600;color:var(--accent)">${pct}%</span></div>
+        <div class="progress-bar"><span style="width:${pct}%"></span></div>
+      </div>`:""}
+      <div style="font-size:11.5px;color:var(--muted);margin-top:10px;display:flex;flex-direction:column;gap:2px">
+        ${m.email?`<div>✉ ${m.email}</div>`:""}
+        ${m.tel?`<div>📞 ${m.tel}</div>`:""}
+      </div>
+      ${m.obs?`<div style="font-size:11.5px;color:var(--muted);font-style:italic;margin-top:6px">${m.obs}</div>`:""}
+    </div>`;
+  }).join("")||`<div style="color:var(--muted);font-size:13px">Nenhum membro cadastrado.</div>`;
+}
+function addMember(){editingMember=null;mb_nome.value=mb_funcao.value=mb_area.value=mb_email.value=mb_tel.value=mb_obs.value="";document.getElementById("memberTitle").textContent="Novo Membro";document.getElementById("mbDel").style.display="none";document.getElementById("memberModal").classList.add("show")}
+function editMember(id){const m=state.team.find(x=>x.id===id);if(!m)return;editingMember=id;mb_nome.value=m.nome;mb_funcao.value=m.funcao;mb_area.value=m.area;mb_email.value=m.email;mb_tel.value=m.tel;mb_obs.value=m.obs;document.getElementById("memberTitle").textContent="Editar Membro";document.getElementById("mbDel").style.display="";document.getElementById("memberModal").classList.add("show")}
+function saveMember(){const obj={nome:mb_nome.value,funcao:mb_funcao.value,area:mb_area.value,email:mb_email.value,tel:mb_tel.value,obs:mb_obs.value};if(!obj.nome)return alert("Informe o nome");if(editingMember){Object.assign(state.team.find(x=>x.id===editingMember),obj)}else{state.team.push({id:newId(state.team),...obj})}closeModal("memberModal");save();renderTeam();renderGrid()}
+function delMember(){if(!confirm("Excluir membro?"))return;state.team=state.team.filter(m=>m.id!==editingMember);closeModal("memberModal");save();renderTeam();renderGrid()}
+
+// ===== REUNIÕES =====
+let editingMeeting=null;
+function renderMeetings(){
+  const l=document.getElementById("meetingList");
+  const sorted=[...state.meetings].sort((a,b)=>(b.data||"").localeCompare(a.data||""));
+  l.innerHTML=sorted.map(m=>`
+    <div class="meeting-card" onclick="editMeeting(${m.id})">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
+        <div style="flex:1">
+          <div style="margin-bottom:6px"><span class="meeting-date">📅 ${m.data||"—"} ${m.hora?`• ${m.hora}`:""}</span></div>
+          <h3 style="font-weight:700;font-size:14.5px;color:var(--text)">${m.titulo}</h3>
+          ${m.participantes?`<div style="font-size:12px;color:var(--muted);margin-top:4px">👥 ${m.participantes}</div>`:""}
+          ${m.pauta?`<div style="font-size:12.5px;color:var(--text);margin-top:8px"><span style="font-weight:600">Pauta: </span>${m.pauta}</div>`:""}
+          ${m.decisoes?`<div style="font-size:12.5px;color:var(--text);margin-top:4px"><span style="font-weight:600">Decisões: </span>${m.decisoes}</div>`:""}
+        </div>
+      </div>
+    </div>`).join("")||`<div style="color:var(--muted);font-size:13px">Nenhuma reunião cadastrada.</div>`;
+}
+function addMeeting(){editingMeeting=null;me_titulo.value=me_data.value=me_hora.value=me_part.value=me_pauta.value=me_decisoes.value="";document.getElementById("meetingTitle").textContent="Nova Reunião";document.getElementById("meDel").style.display="none";document.getElementById("meetingModal").classList.add("show")}
+function editMeeting(id){const m=state.meetings.find(x=>x.id===id);if(!m)return;editingMeeting=id;me_titulo.value=m.titulo;me_data.value=m.data;me_hora.value=m.hora;me_part.value=m.participantes;me_pauta.value=m.pauta;me_decisoes.value=m.decisoes;document.getElementById("meetingTitle").textContent="Editar Reunião";document.getElementById("meDel").style.display="";document.getElementById("meetingModal").classList.add("show")}
+function saveMeeting(){const obj={titulo:me_titulo.value,data:me_data.value,hora:me_hora.value,participantes:me_part.value,pauta:me_pauta.value,decisoes:me_decisoes.value};if(!obj.titulo)return alert("Informe o título");if(editingMeeting){Object.assign(state.meetings.find(x=>x.id===editingMeeting),obj)}else{state.meetings.push({id:newId(state.meetings),...obj})}closeModal("meetingModal");save();renderMeetings()}
+function delMeeting(){if(!confirm("Excluir reunião?"))return;state.meetings=state.meetings.filter(m=>m.id!==editingMeeting);closeModal("meetingModal");save();renderMeetings()}
+
+// ===== DIRETÓRIO =====
+function renderDir(){
+  const tb=document.querySelector("#dirGrid tbody");
+  const cell=(d,k,opts)=>opts
+    ?`<td class="has-select"><select class="cell-select" data-id="${d.id}" data-k="${k}">${opts.map(o=>`<option${o===d[k]?" selected":""}>${o}</option>`).join("")}</select></td>`
+    :`<td><input class="cell-input" value="${d[k]??""}" data-id="${d.id}" data-k="${k}"/></td>`;
+  tb.innerHTML=state.directory.map((d,i)=>`<tr>
+    <th style="color:var(--muted2);font-size:11px">${i+2}</th>
+    ${cell(d,"nome")}${cell(d,"tipo",DIRTYPES)}${cell(d,"contato")}${cell(d,"desc")}
+    <td style="text-align:center"><button onclick="delEntry(${d.id})" style="background:none;border:none;cursor:pointer;color:#d1d5db;font-size:14px;height:34px;padding:0 8px" onmouseover="this.style.color='#ef4444'" onmouseout="this.style.color='#d1d5db'">✕</button></td>
+  </tr>`).join("")+`<tr><th></th><td colspan="5" style="text-align:center;padding:8px"><button class="btn btn-primary" onclick="addEntry()">+ Adicionar item</button></td></tr>`;
+  tb.querySelectorAll(".cell-input,.cell-select").forEach(el=>{
+    el.addEventListener("change",()=>{const d=state.directory.find(x=>x.id==el.dataset.id);if(!d)return;d[el.dataset.k]=el.value;save()});
+  });
+}
+function addEntry(){state.directory.push({id:newId(state.directory),nome:"Novo item",tipo:"Link",contato:"",desc:""});save();renderDir()}
+function delEntry(id){if(!confirm("Excluir?"))return;state.directory=state.directory.filter(d=>d.id!==id);save();renderDir()}
+
+// DASHBOARD
+let chartS,chartH;
+function renderDashboard(){
+  const T=state.tasks,total=T.length||1,done=T.filter(t=>t.status==="Concluído").length;
+  const hE=T.reduce((a,t)=>a+(+t.hEst||0),0),hR=T.reduce((a,t)=>a+(+t.hReal||0),0);
+  const prog=Math.round(T.reduce((a,t)=>a+(+t.pct||0),0)/total);
+  kTotal.textContent=T.length;kDone.textContent=done;kHoras.textContent=`${hE}/${hR}`;kProg.textContent=prog+"%";kProgBar.style.width=prog+"%";
+  const sC=STATUSES.map(s=>T.filter(t=>t.status===s).length);
+  const sCol=["#94a3b8","#3b82f6","#8b5cf6","#10b981","#ef4444"];
+  if(chartS)chartS.destroy();
+  chartS=new Chart(chartStatus,{type:"doughnut",data:{labels:STATUSES,datasets:[{data:sC,backgroundColor:sCol,borderWidth:2,borderColor:"#fff",borderRadius:4}]},options:{plugins:{legend:{position:"right",labels:{font:{size:11},padding:12}}},cutout:"60%"}});
+  const rm={};T.forEach(t=>{if(!t.resp)return;rm[t.resp]=rm[t.resp]||{e:0,r:0};rm[t.resp].e+=+t.hEst||0;rm[t.resp].r+=+t.hReal||0});
+  const rn=Object.keys(rm);
+  if(chartH)chartH.destroy();
+  chartH=new Chart(chartHoras,{type:"bar",data:{labels:rn,datasets:[{label:"Estimadas",data:rn.map(r=>rm[r].e),backgroundColor:"#0f766e",borderRadius:4},{label:"Realizadas",data:rn.map(r=>rm[r].r),backgroundColor:"#5eead4",borderRadius:4}]},options:{plugins:{legend:{labels:{font:{size:11}}}},scales:{x:{grid:{display:false}},y:{grid:{color:"#f3f4f6"}}}}});
+  respList.innerHTML=rn.map(r=>{const p=rm[r].e?Math.round(rm[r].r/rm[r].e*100):0;return`<div><div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px"><span style="font-weight:600">${r}</span><span style="color:var(--muted)">${rm[r].r}/${rm[r].e}h <span style="color:var(--accent);font-weight:600">${p}%</span></span></div><div class="progress-bar"><span style="width:${p}%"></span></div></div>`}).join("");
+}
+function renderCapaKpi(){const T=state.tasks;cTotal.textContent=T.length;cDone.textContent=T.filter(t=>t.status==="Concluído").length;cProg.textContent=(T.length?Math.round(T.reduce((a,t)=>a+(+t.pct||0),0)/T.length):0)+"%"}
+
+// EXPORT
+function exportCSV(){const h=["ID","Tarefa","Categoria","Responsável","Status","Prioridade","Início","Prazo","Horas Est","Horas Real","% Conclusão","Observações"];const rows=state.tasks.map(t=>[t.id,t.nome,t.cat,t.resp,t.status,t.prio,t.inicio,t.prazo,t.hEst,t.hReal,t.pct,t.obs]);const csv=[h,...rows].map(r=>r.map(c=>`"${String(c??"").replace(/"/g,'""')}"`).join(",")).join("\n");dl("tarefas.csv","text/csv","\uFEFF"+csv)}
+function exportJSON(){dl("gestao_projeto.json","application/json",JSON.stringify(state,null,2))}
+function dl(name,type,data){const b=new Blob([data],{type});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;a.click()}
+function importJSON(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{state=JSON.parse(r.result);save();initAll();alert("Importado com sucesso!")}catch(e){alert("JSON inválido")}};r.readAsText(f)}
+function resetData(){if(confirm("Restaurar dados de exemplo?")){{state=structuredClone(DEFAULT);save();initAll()}}}
+
+function initAll(){
+  document.querySelectorAll("[data-meta]").forEach(el=>el.textContent=state.meta[el.dataset.meta]||"");
+  renderGrid();renderCapaKpi();
+}
+initAll();
+</script>
+</body>
+</html>
